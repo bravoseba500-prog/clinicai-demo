@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClinicAI — Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Syne:wght@300;400;500;600&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+
+body {
+  font-family: 'Syne', sans-serif;
+  background: #0F0F0D;
+  color: #FAF8F3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+}
+
+/* ── SLIDES ── */
+.slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+}
+
+.slide.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* ── PROGRESS BAR ── */
+.progress-bar {
+  position: fixed;
+  top: 0; left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #B8965A, #D4AF7A);
+  transition: width 0.5s ease;
+  z-index: 100;
+}
+
+/* ── DOTS ── */
+.dots {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 100;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(250,248,243,0.2);
+  transition: all 0.3s;
+  cursor: pointer;
+}
+
+.dot.active {
+  background: #B8965A;
+  width: 20px;
+  border-radius: 3px;
+}
+
+/* ── NAV BUTTONS ── */
+.nav-btn {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: rgba(250,248,243,0.6);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  z-index: 100;
+  font-size: 1.2rem;
+}
+
+.nav-btn:hover {
+  background: rgba(184,150,90,0.15);
+  border-color: rgba(184,150,90,0.4);
+  color: #B8965A;
+}
+
+.nav-prev { left: 20px; }
+.nav-next { right: 20px; }
+
+/* ── SLIDE 1: INTRO ── */
+.s1-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #B8965A;
+  margin-bottom: 24px;
+  opacity: 0;
+  animation: fadeUp 0.6s ease 0.3s both;
+}
+
+.s1-h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  font-weight: 400;
+  text-align: center;
+  line-height: 1.1;
+  margin-bottom: 20px;
+  opacity: 0;
+  animation: fadeUp 0.6s ease 0.5s both;
+}
+
+.s1-h1 em { color: #B8965A; font-style: italic; }
+
+.s1-sub {
+  font-size: 1.1rem;
+  color: rgba(250,248,243,0.5);
+  text-align: center;
+  max-width: 500px;
+  line-height: 1.6;
+  opacity: 0;
+  animation: fadeUp 0.6s ease 0.7s both;
+}
+
+.s1-cta {
+  margin-top: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: #B8965A;
+  color: #0F0F0D;
+  padding: 14px 32px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: none;
+  opacity: 0;
+  animation: fadeUp 0.6s ease 0.9s both;
+  transition: background 0.2s;
+}
+
+.s1-cta:hover { background: #D4AF7A; }
+
+/* ── SLIDE 2: PROBLEMA ── */
+.problem-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  max-width: 700px;
+  width: 100%;
+}
+
+.problem-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  padding: 24px;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.problem-card.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.problem-icon {
+  font-size: 1.5rem;
+  margin-bottom: 12px;
+}
+
+.problem-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #FAF8F3;
+}
+
+.problem-desc {
+  font-size: 0.75rem;
+  color: rgba(250,248,243,0.45);
+  line-height: 1.5;
+}
+
+/* ── SLIDE 3: WHATSAPP DEMO ── */
+.phone-container {
+  width: 280px;
+  background: #1A1A18;
+  border-radius: 32px;
+  padding: 20px 12px;
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+  position: relative;
+}
+
+.phone-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  margin-bottom: 16px;
+}
+
+.phone-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #B8965A, #8A6A3A);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+}
+
+.phone-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.phone-status {
+  font-size: 0.65rem;
+  color: #25D366;
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 8px;
+  min-height: 200px;
+}
+
+.msg {
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.msg.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.msg-in {
+  background: rgba(255,255,255,0.08);
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+}
+
+.msg-out {
+  background: linear-gradient(135deg, #B8965A, #8A6A3A);
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+  color: #FAF8F3;
+}
+
+.msg-time {
+  font-size: 0.58rem;
+  color: rgba(250,248,243,0.4);
+  text-align: right;
+  margin-top: 4px;
+}
+
+.typing {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 10px 14px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 12px;
+  border-bottom-left-radius: 4px;
+  align-self: flex-start;
+  opacity: 0;
+  transition: opacity 0.3s;
+  width: fit-content;
+}
+
+.typing.visible { opacity: 1; }
+
+.typing-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #B8965A;
+  animation: typingBounce 1.2s infinite;
+}
+
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes typingBounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-6px); }
+}
+
+/* ── SLIDE 4: FLUJO ── */
+.flow-container {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  max-width: 800px;
+  width: 100%;
+}
+
+.flow-step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.flow-step.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.flow-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  position: relative;
+}
+
+.flow-icon-1 { background: rgba(37,211,102,0.12); border: 1px solid rgba(37,211,102,0.2); }
+.flow-icon-2 { background: rgba(184,150,90,0.12); border: 1px solid rgba(184,150,90,0.2); }
+.flow-icon-3 { background: rgba(138,158,140,0.12); border: 1px solid rgba(138,158,140,0.2); }
+.flow-icon-4 { background: rgba(100,150,220,0.12); border: 1px solid rgba(100,150,220,0.2); }
+
+.flow-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.flow-sub {
+  font-size: 0.65rem;
+  color: rgba(250,248,243,0.4);
+  text-align: center;
+  line-height: 1.4;
+}
+
+.flow-arrow {
+  color: rgba(184,150,90,0.4);
+  font-size: 1.2rem;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.flow-arrow.visible { opacity: 1; }
+
+/* ── SLIDE 5: CRM ── */
+.crm-table {
+  width: 100%;
+  max-width: 750px;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+
+.crm-table th {
+  background: rgba(184,150,90,0.1);
+  padding: 10px 16px;
+  text-align: left;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #B8965A;
+  border-bottom: 1px solid rgba(184,150,90,0.2);
+}
+
+.crm-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  color: rgba(250,248,243,0.75);
+}
+
+.crm-row {
+  opacity: 0;
+  transform: translateX(-10px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.crm-row.visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 20px;
+  font-size: 0.62rem;
+  font-weight: 500;
+}
+
+.badge-green { background: rgba(37,211,102,0.12); color: #25D366; }
+.badge-gold { background: rgba(184,150,90,0.15); color: #B8965A; }
+.badge-blue { background: rgba(100,150,220,0.12); color: #6496DC; }
+
+/* ── SLIDE 6: CTA FINAL ── */
+.s6-big {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2rem, 5vw, 4rem);
+  font-weight: 400;
+  text-align: center;
+  line-height: 1.15;
+  margin-bottom: 20px;
+  opacity: 0;
+  animation: fadeUp 0.7s ease 0.3s both;
+}
+
+.s6-big em { color: #B8965A; font-style: italic; }
+
+.s6-sub {
+  font-size: 1rem;
+  color: rgba(250,248,243,0.5);
+  text-align: center;
+  margin-bottom: 40px;
+  opacity: 0;
+  animation: fadeUp 0.7s ease 0.5s both;
+}
+
+.s6-btns {
+  display: flex;
+  gap: 16px;
+  opacity: 0;
+  animation: fadeUp 0.7s ease 0.7s both;
+}
+
+.btn-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #25D366;
+  color: #0F0F0D;
+  padding: 14px 28px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.btn-wa:hover { background: #20B858; }
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(255,255,255,0.15);
+  color: rgba(250,248,243,0.6);
+  padding: 14px 28px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: all 0.2s;
+  cursor: pointer;
+  background: none;
+}
+
+.btn-ghost:hover {
+  border-color: rgba(184,150,90,0.4);
+  color: #B8965A;
+}
+
+/* ── SLIDE TITLES ── */
+.slide-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: 400;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.slide-title em { color: #B8965A; font-style: italic; }
+
+.slide-sub {
+  font-size: 0.85rem;
+  color: rgba(250,248,243,0.4);
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.slide-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #B8965A;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── TIMER BAR ── */
+.timer-bar {
+  position: fixed;
+  bottom: 0; left: 0;
+  height: 2px;
+  background: rgba(184,150,90,0.3);
+  transition: width linear;
+  z-index: 99;
+}
+
+/* ── SLIDE NUMBER ── */
+.slide-num {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  color: rgba(250,248,243,0.25);
+  z-index: 100;
+}
+
+.logo {
+  position: fixed;
+  top: 20px;
+  left: 24px;
+  font-family: 'Playfair Display', serif;
+  font-size: 1rem;
+  color: rgba(250,248,243,0.4);
+  z-index: 100;
+}
+
+.logo span { color: #B8965A; font-style: italic; }
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+<div class="timer-bar" id="timerBar"></div>
+<div class="logo">Clinic<span>AI</span></div>
+<div class="slide-num" id="slideNum">01 / 06</div>
+
+<!-- SLIDE 1: INTRO -->
+<div class="slide active" id="slide-1">
+  <div class="s1-tag">AI Automation · Clínicas Estéticas Premium</div>
+  <h1 class="s1-h1">Tu clínica captando<br>pacientes <em>mientras duermes</em></h1>
+  <p class="s1-sub">Automatización con IA que responde, califica y agenda — las 24 horas, sin personal extra.</p>
+  <button class="s1-cta" onclick="nextSlide()">Ver cómo funciona →</button>
+</div>
+
+<!-- SLIDE 2: PROBLEMA -->
+<div class="slide" id="slide-2">
+  <div class="slide-tag">El problema que resolvemos</div>
+  <h2 class="slide-title">Lo que <em>cuesta dinero</em> cada día</h2>
+  <p class="slide-sub">Sin automatización, estás perdiendo pacientes sin saberlo</p>
+  <div class="problem-grid">
+    <div class="problem-card" data-delay="0">
+      <div class="problem-icon">🌙</div>
+      <div class="problem-title">Leads de noche sin respuesta</div>
+      <div class="problem-desc">Una paciente escribe a las 11 PM y nadie responde. Al día siguiente ya agendó en otra clínica.</div>
+    </div>
+    <div class="problem-card" data-delay="150">
+      <div class="problem-icon">🔁</div>
+      <div class="problem-title">Preguntas repetitivas</div>
+      <div class="problem-desc">El 60% de consultas son sobre precios y disponibilidad. Horas perdidas en tareas que puede hacer la IA.</div>
+    </div>
+    <div class="problem-card" data-delay="300">
+      <div class="problem-icon">📅</div>
+      <div class="problem-title">Agenda con huecos</div>
+      <div class="problem-desc">Cancelaciones sin reemplazo automático. Cada hueco es dinero que se va.</div>
+    </div>
+    <div class="problem-card" data-delay="450">
+      <div class="problem-icon">🔇</div>
+      <div class="problem-title">Sin seguimiento</div>
+      <div class="problem-desc">La paciente que vino una vez no vuelve porque nadie le recordó su próximo tratamiento.</div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 3: WHATSAPP DEMO -->
+<div class="slide" id="slide-3">
+  <div style="display:flex; align-items:center; gap:60px;">
+    <div>
+      <div class="slide-tag">En vivo</div>
+      <h2 class="slide-title" style="text-align:left">Así responde la <em>IA</em></h2>
+      <p class="slide-sub" style="text-align:left; max-width:280px">Una paciente escribe a las 11 PM. En 9 segundos recibe una respuesta personalizada.</p>
+      <div style="margin-top:24px; display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; align-items:center; gap:10px; font-size:0.78rem; color:rgba(250,248,243,0.6);">
+          <span style="color:#25D366">✓</span> Respuesta en menos de 10 segundos
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; font-size:0.78rem; color:rgba(250,248,243,0.6);">
+          <span style="color:#25D366">✓</span> Detecta procedimiento e intención
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; font-size:0.78rem; color:rgba(250,248,243,0.6);">
+          <span style="color:#25D366">✓</span> Ofrece agendar directamente
+        </div>
+      </div>
+    </div>
+    <div class="phone-container">
+      <div class="phone-header">
+        <div class="phone-avatar">🏥</div>
+        <div>
+          <div class="phone-name">Clínica Estética Premium</div>
+          <div class="phone-status">● En línea</div>
+        </div>
+      </div>
+      <div class="messages" id="messages">
+        <!-- Messages injected by JS -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 4: FLUJO TÉCNICO -->
+<div class="slide" id="slide-4">
+  <div class="slide-tag">Arquitectura</div>
+  <h2 class="slide-title">El flujo <em>completo</em></h2>
+  <p class="slide-sub">De mensaje a respuesta en menos de 10 segundos</p>
+  <div class="flow-container">
+    <div class="flow-step" data-delay="0">
+      <div class="flow-icon flow-icon-1">💬</div>
+      <div class="flow-label">WhatsApp</div>
+      <div class="flow-sub">Mensaje entra al sistema al instante</div>
+    </div>
+    <div class="flow-arrow" data-delay="200">→</div>
+    <div class="flow-step" data-delay="300">
+      <div class="flow-icon flow-icon-2">🤖</div>
+      <div class="flow-label">Claude IA</div>
+      <div class="flow-sub">Analiza intención y genera respuesta</div>
+    </div>
+    <div class="flow-arrow" data-delay="500">→</div>
+    <div class="flow-step" data-delay="600">
+      <div class="flow-icon flow-icon-3">⚡</div>
+      <div class="flow-label">Clasificación</div>
+      <div class="flow-sub">Urgencia alta → agenda directa</div>
+    </div>
+    <div class="flow-arrow" data-delay="800">→</div>
+    <div class="flow-step" data-delay="900">
+      <div class="flow-icon flow-icon-4">📊</div>
+      <div class="flow-label">CRM</div>
+      <div class="flow-sub">Lead guardado automáticamente</div>
+    </div>
+  </div>
+</div>
+
+<!-- SLIDE 5: CRM -->
+<div class="slide" id="slide-5">
+  <div class="slide-tag">CRM en tiempo real</div>
+  <h2 class="slide-title">Cada lead <em>registrado</em> automáticamente</h2>
+  <p class="slide-sub">Tu equipo ve todo en Google Sheets — sin escribir nada manualmente</p>
+  <table class="crm-table">
+    <thead>
+      <tr>
+        <th>Nombre</th>
+        <th>Procedimiento</th>
+        <th>Urgencia</th>
+        <th>Estado</th>
+        <th>Hora</th>
+      </tr>
+    </thead>
+    <tbody id="crmBody">
+    </tbody>
+  </table>
+</div>
+
+<!-- SLIDE 6: CTA -->
+<div class="slide" id="slide-6">
+  <p class="s6-big">¿Tu clínica lista<br>para <em>crecer</em>?</p>
+  <p class="s6-sub">Demo gratuita de 30 minutos. Sin compromiso.</p>
+  <div class="s6-btns">
+    <a href="https://wa.me/56932446500?text=Hola%2C%20quiero%20ver%20el%20demo%20de%20ClinicAI" class="btn-wa" target="_blank">
+      💬 WhatsApp ahora
+    </a>
+    <a href="https://clinicai-landing.vercel.app" class="btn-ghost" target="_blank">
+      Ver landing →
+    </a>
+  </div>
+</div>
+
+<!-- NAV -->
+<button class="nav-btn nav-prev" onclick="prevSlide()">‹</button>
+<button class="nav-btn nav-next" onclick="nextSlide()">›</button>
+
+<div class="dots" id="dots"></div>
+
+<script>
+const TOTAL = 6;
+let current = 1;
+let autoTimer = null;
+let timerInterval = null;
+const AUTO_DELAY = 8000;
+
+// Build dots
+const dotsEl = document.getElementById('dots');
+for (let i = 1; i <= TOTAL; i++) {
+  const d = document.createElement('div');
+  d.className = 'dot' + (i === 1 ? ' active' : '');
+  d.onclick = () => goTo(i);
+  dotsEl.appendChild(d);
+}
+
+function updateUI() {
+  document.getElementById('progressBar').style.width = ((current / TOTAL) * 100) + '%';
+  document.getElementById('slideNum').textContent = String(current).padStart(2,'0') + ' / ' + String(TOTAL).padStart(2,'0');
+  document.querySelectorAll('.dot').forEach((d, i) => {
+    d.classList.toggle('active', i + 1 === current);
+  });
+}
+
+function goTo(n) {
+  document.getElementById('slide-' + current).classList.remove('active');
+  current = n;
+  document.getElementById('slide-' + current).classList.add('active');
+  updateUI();
+  triggerSlideAnimations(current);
+  resetAutoTimer();
+}
+
+function nextSlide() { if (current < TOTAL) goTo(current + 1); else goTo(1); }
+function prevSlide() { if (current > 1) goTo(current - 1); else goTo(TOTAL); }
+
+function resetAutoTimer() {
+  clearInterval(autoTimer);
+  clearInterval(timerInterval);
+  const bar = document.getElementById('timerBar');
+  bar.style.transition = 'none';
+  bar.style.width = '0%';
+  setTimeout(() => {
+    bar.style.transition = `width ${AUTO_DELAY}ms linear`;
+    bar.style.width = '100%';
+  }, 50);
+  autoTimer = setTimeout(nextSlide, AUTO_DELAY);
+}
+
+// Keyboard nav
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') nextSlide();
+  if (e.key === 'ArrowLeft') prevSlide();
+});
+
+// ── SLIDE ANIMATIONS ──
+function triggerSlideAnimations(n) {
+  if (n === 2) animateSlide2();
+  if (n === 3) animateSlide3();
+  if (n === 4) animateSlide4();
+  if (n === 5) animateSlide5();
+}
+
+// Slide 2: problem cards
+function animateSlide2() {
+  document.querySelectorAll('.problem-card').forEach(card => {
+    card.classList.remove('visible');
+  });
+  document.querySelectorAll('.problem-card').forEach(card => {
+    const delay = parseInt(card.dataset.delay) || 0;
+    setTimeout(() => card.classList.add('visible'), delay + 200);
+  });
+}
+
+// Slide 3: WhatsApp messages
+const wsMessages = [
+  { type: 'in', text: 'Hola! Me interesa el botox labial, ¿cuánto cuesta y cuándo tienen hora?', time: '11:04 PM' },
+  { type: 'typing', delay: 1200 },
+  { type: 'out', text: '¡Hola Camila! 😊 Gracias por escribirnos. El botox labial está desde $80.000. Tenemos disponibilidad esta semana — ¿te acomoda jueves o viernes?', time: '11:04 PM' },
+  { type: 'in', text: 'El jueves me viene bien, ¿a qué hora?', time: '11:05 PM' },
+  { type: 'typing', delay: 800 },
+  { type: 'out', text: 'Perfecto! Tenemos 10:30 AM o 3:00 PM. ¿Cuál prefieres? Te envío confirmación de inmediato 📅', time: '11:05 PM' },
+];
+
+function animateSlide3() {
+  const container = document.getElementById('messages');
+  container.innerHTML = '';
+  let delay = 300;
+
+  wsMessages.forEach(msg => {
+    if (msg.type === 'typing') {
+      delay += msg.delay;
+      const typing = document.createElement('div');
+      typing.className = 'typing';
+      typing.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+      container.appendChild(typing);
+
+      const showDelay = delay - msg.delay;
+      setTimeout(() => typing.classList.add('visible'), showDelay);
+      setTimeout(() => typing.classList.remove('visible'), delay);
+    } else {
+      const el = document.createElement('div');
+      el.className = `msg msg-${msg.type}`;
+      el.innerHTML = msg.text + `<div class="msg-time">${msg.time}</div>`;
+      container.appendChild(el);
+      setTimeout(() => el.classList.add('visible'), delay);
+      delay += 600;
+    }
+  });
+}
+
+// Slide 4: flow steps
+function animateSlide4() {
+  document.querySelectorAll('.flow-step, .flow-arrow').forEach(el => el.classList.remove('visible'));
+  document.querySelectorAll('.flow-step').forEach(el => {
+    const delay = parseInt(el.dataset.delay) || 0;
+    setTimeout(() => el.classList.add('visible'), delay + 200);
+  });
+  document.querySelectorAll('.flow-arrow').forEach(el => {
+    const delay = parseInt(el.dataset.delay) || 0;
+    setTimeout(() => el.classList.add('visible'), delay + 200);
+  });
+}
+
+// Slide 5: CRM rows
+const crmData = [
+  { nombre: 'Camila González', proc: 'Botox labial', urgencia: 'alta', estado: 'Agendada', hora: '11:04 PM' },
+  { nombre: 'María José Ruiz', proc: 'Rellenos', urgencia: 'media', estado: 'En seguimiento', hora: '10:31 PM' },
+  { nombre: 'Sofía Martínez', proc: 'Depilación láser', urgencia: 'baja', estado: 'Nuevo', hora: '09:15 PM' },
+  { nombre: 'Valentina Torres', proc: 'Mesoterapia', urgencia: 'alta', estado: 'Agendada', hora: '08:52 PM' },
+];
+
+function animateSlide5() {
+  const tbody = document.getElementById('crmBody');
+  tbody.innerHTML = '';
+  crmData.forEach((row, i) => {
+    const tr = document.createElement('tr');
+    tr.className = 'crm-row';
+    const urgBadge = row.urgencia === 'alta' ? 'badge-green' : row.urgencia === 'media' ? 'badge-gold' : 'badge-blue';
+    const estBadge = row.estado === 'Agendada' ? 'badge-green' : row.estado === 'En seguimiento' ? 'badge-gold' : 'badge-blue';
+    tr.innerHTML = `
+      <td>${row.nombre}</td>
+      <td>${row.proc}</td>
+      <td><span class="badge ${urgBadge}">● ${row.urgencia}</span></td>
+      <td><span class="badge ${estBadge}">${row.estado}</span></td>
+      <td style="font-family:'DM Mono',monospace;font-size:0.65rem;color:rgba(250,248,243,0.4)">${row.hora}</td>
+    `;
+    tbody.appendChild(tr);
+    setTimeout(() => tr.classList.add('visible'), i * 150 + 200);
+  });
+}
+
+// Init
+updateUI();
+resetAutoTimer();
+</script>
+</body>
+</html>
